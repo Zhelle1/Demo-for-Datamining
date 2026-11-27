@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Repair Station Zero-LLM Pre-Repair Triage Prototype — Group 28 (AIAA 3111)</title>
+<style>
+  :root {
+    --navy: #0F2942;
+    --teal: #0F766E;
+    --teal-soft: #F0FDFA;
+    --teal-border: #99F6E4;
+    --amber: #D97706;
+    --amber-soft: #FFFBEB;
+    --coral: #E11D48;
+    --coral-soft: #FFF1F2;
+    --slate: #475569;
+    --muted: #64748B;
+    --border: #E2E8F0;
+    --bg: #F8FAFC;
+    --card: #FFFFFF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif;
+    background: var(--bg);
+    color: #0F172A;
+    line-height: 1.45;
+    padding: 22px 24px 28px;
+  }
+  .shell {
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+  header {
+    background: linear-gradient(135deg, #0F2942 0%, #164E63 100%);
+    color: #FFFFFF;
+    border-radius: 16px;
+    padding: 20px 26px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 8px 24px rgba(15, 41, 66, 0.14);
+    margin-bottom: 18px;
+  }
+  .brand h1 {
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.2px;
+    margin-bottom: 4px;
+  }
+  .brand p {
+    font-size: 13px;
+    color: #CBD5E1;
+  }
+  .hdr-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .pill {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #F0FDFA;
+  }
+  .lang-btn {
+    background: #FFFFFF;
+    color: var(--navy);
+    border: none;
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+  .lang-btn:hover { transform: translateY(-1px); }
+
+  .cat-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .cat-tab {
+    background: var(--card);
+    border: 1.8px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.14s ease;
+  }
+  .cat-tab:hover { border-color: #94A3B8; }
+  .cat-tab.active {
+    border-color: var(--teal);
+    background: var(--teal-soft);
+    box-shadow: 0 4px 12px rgba(15, 118, 110, 0.12);
+  }
+  .cat-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #0F172A;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 3px;
+  }
+  .cat-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #E2E8F0;
+    color: #334155;
+  }
+  .cat-tab.active .cat-badge { background: var(--teal); color: #FFFFFF; }
+  .cat-sub {
+    font-size: 11.8px;
+    color: var(--muted);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.95fr;
+    gap: 18px;
+    align-items: start;
+  }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 22px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+  }
+  .sec-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--navy);
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .sec-sub {
+    font-size: 12.2px;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  .symptom-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .sym-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 13px;
+    border: 1.6px solid var(--border);
+    border-radius: 11px;
+    cursor: pointer;
+    transition: all 0.12s ease;
+    background: #FFFFFF;
+  }
+  .sym-card:hover { border-color: #94A3B8; background: #F8FAFC; }
+  .sym-card.selected {
+    border-color: var(--teal);
+    background: var(--teal-soft);
+  }
+  .radio-dot {
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    border: 2px solid #94A3B8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .sym-card.selected .radio-dot {
+    border-color: var(--teal);
+    background: var(--teal);
+  }
+  .sym-card.selected .radio-dot::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #FFFFFF;
+  }
+  .sym-text { flex: 1; }
+  .sym-main { font-size: 13.5px; font-weight: 700; color: #0F172A; }
+  .sym-meta { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+  .sym-rate {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .rate-hi { background: #CCFBF1; color: #0F766E; }
+  .rate-mid { background: #FEF3C7; color: #B45309; }
+  .rate-lo { background: #FFE4E6; color: #BE123C; }
+
+  .meta-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .ctrl-box label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--slate);
+    margin-bottom: 6px;
+  }
+  .age-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .age-btn {
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 8px;
+    border: 1.4px solid var(--border);
+    background: #FFFFFF;
+    color: #334155;
+    cursor: pointer;
+  }
+  .age-btn.active {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #FFFFFF;
+  }
+  .slider-wrap input[type="range"] {
+    width: 100%;
+    accent-color: var(--teal);
+    cursor: pointer;
+  }
+  .slider-readout {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Right panel outputs */
+  .queue-banner {
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+    border: 1.6px solid transparent;
+  }
+  .q-express { background: var(--teal-soft); border-color: var(--teal-border); }
+  .q-diag { background: var(--amber-soft); border-color: #FDE68A; }
+  .q-risk { background: var(--coral-soft); border-color: #FECDD3; }
+  .q-kicker {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    margin-bottom: 4px;
+  }
+  .q-express .q-kicker { color: var(--teal); }
+  .q-diag .q-kicker { color: #B45309; }
+  .q-risk .q-kicker { color: #BE123C; }
+  .q-name {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0F172A;
+    margin-bottom: 4px;
+  }
+  .q-desc {
+    font-size: 12.8px;
+    color: #334155;
+  }
+
+  .prob-card {
+    margin-bottom: 16px;
+  }
+  .stacked-bar {
+    height: 30px;
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    margin: 10px 0 12px;
+    background: #E2E8F0;
+  }
+  .seg-fix { background: var(--teal); color: #FFF; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; transition: width 0.25s ease; }
+  .seg-rep { background: var(--amber); color: #FFF; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; transition: width 0.25s ease; }
+  .seg-eol { background: var(--coral); color: #FFF; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; transition: width 0.25s ease; }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .kpi {
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .kpi-val { font-size: 23px; font-weight: 900; }
+  .kpi-lbl { font-size: 11.5px; font-weight: 700; color: var(--muted); margin-top: 2px; }
+  .c-fix { color: var(--teal); }
+  .c-rep { color: var(--amber); }
+  .c-eol { color: var(--coral); }
+
+  .evidence-box {
+    background: #F8FAFC;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 15px;
+    font-size: 12.4px;
+    color: #334155;
+    margin-bottom: 12px;
+  }
+  .evidence-box strong { color: #0F172A; }
+  .warn-box {
+    background: #FFFBEB;
+    border: 1px solid #FDE68A;
+    border-radius: 10px;
+    padding: 10px 13px;
+    font-size: 12px;
+    color: #92400E;
+    margin-bottom: 12px;
+    display: none;
+  }
+  .cv-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .cv-chip {
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .cv-chip .v { font-size: 14px; font-weight: 800; color: var(--navy); }
+  .cv-chip .l { font-size: 10.5px; color: var(--muted); }
+
+  footer {
+    margin-top: 16px;
+    text-align: center;
+    font-size: 11.8px;
+    color: var(--muted);
+  }
+  @media (max-width: 880px) {
+    .cat-bar { grid-template-columns: repeat(2, 1fr); }
+    .grid { grid-template-columns: 1fr; }
+    .meta-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <h1 id="hdr-title">Repair Station Front-Desk Triage — Zero-LLM Distilled Checklist</h1>
+      <p id="hdr-sub">One-time DeepSeek-V4.1-Flash cleaning (10,010 multilingual ORDS records, ¥4.01 total) distilled into a 6-checkbox, zero-API check-in tool</p>
+    </div>
+    <div class="hdr-right">
+      <span class="pill" id="hdr-pill">0 API Cost • 100% Offline</span>
+      <button class="lang-btn" id="lang-toggle" onclick="toggleLang()">中文 / EN</button>
+    </div>
+  </header>
+
+  <div class="cat-bar" id="cat-bar"></div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="sec-title">
+        <span id="left-title">1. Visitor 10-Second Symptom Check-In</span>
+        <span style="font-size:11.5px;color:#0F766E;font-weight:700;" id="left-badge">Intake-Visible Only</span>
+      </div>
+      <p class="sec-sub" id="left-sub">Select the primary visible symptom reported before opening the device:</p>
+      <div class="symptom-list" id="symptom-list"></div>
+
+      <div class="meta-row">
+        <div class="ctrl-box">
+          <label id="age-label">Optional: Approximate Device Age</label>
+          <div class="age-pills" id="age-pills"></div>
+          <div id="age-note" style="font-size:11px;color:#64748B;margin-top:6px;line-height:1.35;"></div>
+        </div>
+        <div class="ctrl-box slider-wrap">
+          <label id="prior-label">Optional: Local Station Skill Calibration (Prior Shift)</label>
+          <input type="range" id="prior-slider" min="-0.8" max="0.8" step="0.05" value="0" oninput="onSliderChange(this.value)" />
+          <div class="slider-readout">
+            <span id="prior-lo">Tougher station</span>
+            <strong id="prior-val" style="color:#0F766E;">Global Prior (0.00)</strong>
+            <span id="prior-hi">High-skill station</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="sec-title">
+        <span id="right-title">2. Instant Pre-Repair Triage Forecast</span>
+        <span style="font-size:11.5px;color:#64748B;font-weight:700;" id="model-tag">Multinomial LR (Calibrated)</span>
+      </div>
+      <p class="sec-sub" id="right-sub">Real-time 3-class probabilities computed locally from distilled ORDS model weights:</p>
+
+      <div class="queue-banner q-express" id="queue-banner">
+        <div class="q-kicker" id="q-kicker">RECOMMENDED TRIAGE QUEUE</div>
+        <div class="q-name" id="q-name">—</div>
+        <div class="q-desc" id="q-desc">—</div>
+      </div>
+
+      <div class="prob-card">
+        <div class="stacked-bar">
+          <div class="seg-fix" id="seg-fix" style="width:55%">55%</div>
+          <div class="seg-rep" id="seg-rep" style="width:20%">20%</div>
+          <div class="seg-eol" id="seg-eol" style="width:25%">25%</div>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi">
+            <div class="kpi-val c-fix" id="val-fix">—</div>
+            <div class="kpi-lbl" id="lbl-fix">Fixed On-Site</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val c-rep" id="val-rep">—</div>
+            <div class="kpi-lbl" id="lbl-rep">Repairable (Parts)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val c-eol" id="val-eol">—</div>
+            <div class="kpi-lbl" id="lbl-eol">End of Life</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="warn-box" id="coffee-warn"></div>
+      <div class="evidence-box" id="evidence-box"></div>
+
+      <div class="cv-strip" id="cv-strip"></div>
+    </div>
+  </div>
+
+  <footer id="footer-txt">
+    AIAA 3111 Data Mining Course Project (Group 28, HKUST(GZ)) • Strict 5-Fold Unseen-Group Validation • Brand/symptom statistics describe community repair logs, not overall brand quality.
+  </footer>
+</div>
+
+<script>
+const MODEL_DATA = {
+  "Vacuum": {
+    "category": "Vacuum",
+    "n_records": 2931,
+    "n_groups": 209,
+    "median_age": 7.0,
+    "base_rates_pct": {
+      "Fixed": 59.8,
+      "Repairable": 17.0,
+      "End of life": 23.3
+    },
+    "fallback_other": {
+      "n_observed": 1207,
+      "obs_fixed_pct": 54.3,
+      "obs_repairable_pct": 16.0,
+      "obs_eol_pct": 29.7
+    },
+    "lr_model": {
+      "feature_names": [
+        "Blockage",
+        "Cable/cord",
+        "Filter",
+        "Power/battery",
+        "Motor",
+        "Button/switch",
+        "age_le_3",
+        "age_ge_10"
+      ],
+      "classes": [
+        "Fixed",
+        "Repairable",
+        "End of life"
+      ],
+      "intercept": [
+        0.60215,
+        -0.63263,
+        0.03048
+      ],
+      "coef": [
+        [
+          0.91837,
+          0.85943,
+          1.06241,
+          -0.66863,
+          -0.57388,
+          0.39704,
+          -0.01969,
+          0.13641
+        ],
+        [
+          -0.14916,
+          -0.12035,
+          0.57558,
+          0.67906,
+          0.07265,
+          0.26717,
+          0.09355,
+          -0.34911
+        ],
+        [
+          -0.76921,
+          -0.73908,
+          -1.63798,
+          -0.01043,
+          0.50123,
+          -0.66422,
+          -0.07386,
+          0.2127
+        ]
+      ],
+      "deconfounded_age_unknown": true
+    },
+    "top6_checkboxes": [
+      {
+        "fault_key": "Blockage",
+        "label_en": "Weak / no suction (blocked hose or airway)",
+        "label_zh": "吸力明显变弱或堵塞",
+        "folds_in_top5": 5,
+        "n_observed_intake": 186,
+        "obs_fixed_pct": 83.3,
+        "obs_repairable_pct": 8.6,
+        "obs_eol_pct": 8.1
+      },
+      {
+        "fault_key": "Cable/cord",
+        "label_en": "Power cord, plug, or cord reel damaged",
+        "label_zh": "电源线/插头破损或卷线器故障",
+        "folds_in_top5": 5,
+        "n_observed_intake": 554,
+        "obs_fixed_pct": 82.1,
+        "obs_repairable_pct": 8.8,
+        "obs_eol_pct": 9.0
+      },
+      {
+        "fault_key": "Filter",
+        "label_en": "Clogged or damaged dust filter",
+        "label_zh": "滤网堵塞或破损",
+        "folds_in_top5": 5,
+        "n_observed_intake": 130,
+        "obs_fixed_pct": 82.3,
+        "obs_repairable_pct": 15.4,
+        "obs_eol_pct": 2.3
+      },
+      {
+        "fault_key": "Power/battery",
+        "label_en": "Won't turn on / battery won't hold charge",
+        "label_zh": "不通电或电池充不进电",
+        "folds_in_top5": 5,
+        "n_observed_intake": 377,
+        "obs_fixed_pct": 31.3,
+        "obs_repairable_pct": 35.8,
+        "obs_eol_pct": 32.9
+      },
+      {
+        "fault_key": "Motor",
+        "label_en": "Motor dead, loud screeching, or belt slipped",
+        "label_zh": "电机不转、异响或皮带脱落",
+        "folds_in_top5": 4,
+        "n_observed_intake": 184,
+        "obs_fixed_pct": 31.5,
+        "obs_repairable_pct": 17.4,
+        "obs_eol_pct": 51.1
+      },
+      {
+        "fault_key": "Button/switch",
+        "label_en": "Power button, switch, or slider broken/stuck",
+        "label_zh": "电源键、开关或推钮卡死失灵",
+        "folds_in_top5": 1,
+        "n_observed_intake": 293,
+        "obs_fixed_pct": 69.3,
+        "obs_repairable_pct": 17.7,
+        "obs_eol_pct": 13.0
+      }
+    ],
+    "cv5_validation": {
+      "meta_only_auc": 0.55,
+      "top6_auc": 0.701,
+      "top6_pct_intake_gain_retained": 92.5,
+      "top5_checkbox_only_no_meta_auc": 0.688
+    }
+  },
+  "Power tool": {
+    "category": "Power tool",
+    "n_records": 2100,
+    "n_groups": 92,
+    "median_age": 8.0,
+    "base_rates_pct": {
+      "Fixed": 54.0,
+      "Repairable": 18.2,
+      "End of life": 27.8
+    },
+    "fallback_other": {
+      "n_observed": 1068,
+      "obs_fixed_pct": 47.7,
+      "obs_repairable_pct": 19.1,
+      "obs_eol_pct": 33.2
+    },
+    "lr_model": {
+      "feature_names": [
+        "Cable / cord / plug",
+        "Chuck / blade / mechanical jam",
+        "Battery / charger",
+        "Switch / trigger / speed control",
+        "Gearbox / drive / structural damage",
+        "Motor / carbon brushes / overheating",
+        "age_le_3",
+        "age_ge_10"
+      ],
+      "classes": [
+        "Fixed",
+        "Repairable",
+        "End of life"
+      ],
+      "intercept": [
+        0.34214,
+        -0.51147,
+        0.16933
+      ],
+      "coef": [
+        [
+          1.43846,
+          0.67143,
+          -0.41549,
+          0.25698,
+          0.22716,
+          -0.41927,
+          -0.12272,
+          0.05912
+        ],
+        [
+          -0.76545,
+          -0.13465,
+          0.46716,
+          0.08217,
+          0.10031,
+          0.11094,
+          0.12008,
+          -0.03768
+        ],
+        [
+          -0.67301,
+          -0.53678,
+          -0.05167,
+          -0.33915,
+          -0.32747,
+          0.30833,
+          0.00264,
+          -0.02144
+        ]
+      ],
+      "deconfounded_age_unknown": true
+    },
+    "top6_checkboxes": [
+      {
+        "fault_key": "Cable / cord / plug",
+        "label_en": "Power cord cut, frayed, or plug damaged",
+        "label_zh": "电源线割断/破皮或插头松动",
+        "folds_in_top5": 5,
+        "n_observed_intake": 190,
+        "obs_fixed_pct": 88.9,
+        "obs_repairable_pct": 3.7,
+        "obs_eol_pct": 7.4
+      },
+      {
+        "fault_key": "Chuck / blade / mechanical jam",
+        "label_en": "Chuck, blade, or moving head seized/jammed",
+        "label_zh": "夹头、刀片或传动部位卡死",
+        "folds_in_top5": 5,
+        "n_observed_intake": 240,
+        "obs_fixed_pct": 72.1,
+        "obs_repairable_pct": 12.9,
+        "obs_eol_pct": 15.0
+      },
+      {
+        "fault_key": "Battery / charger",
+        "label_en": "Battery won't charge or drains immediately",
+        "label_zh": "电池充不进电或续航极差",
+        "folds_in_top5": 4,
+        "n_observed_intake": 150,
+        "obs_fixed_pct": 33.3,
+        "obs_repairable_pct": 32.7,
+        "obs_eol_pct": 34.0
+      },
+      {
+        "fault_key": "Switch / trigger / speed control",
+        "label_en": "Trigger, power switch, or speed dial broken/stuck",
+        "label_zh": "扳机、开关或调速旋钮失灵",
+        "folds_in_top5": 4,
+        "n_observed_intake": 199,
+        "obs_fixed_pct": 57.8,
+        "obs_repairable_pct": 19.6,
+        "obs_eol_pct": 22.6
+      },
+      {
+        "fault_key": "Gearbox / drive / structural damage",
+        "label_en": "Stripped gears, snapped belt, or cracked housing",
+        "label_zh": "齿轮打滑、皮带断或外壳裂",
+        "folds_in_top5": 3,
+        "n_observed_intake": 153,
+        "obs_fixed_pct": 56.9,
+        "obs_repairable_pct": 20.3,
+        "obs_eol_pct": 22.9
+      },
+      {
+        "fault_key": "Motor / carbon brushes / overheating",
+        "label_en": "Motor sparks, smells burnt, smokes, or lost power",
+        "label_zh": "电机冒火花/焦味/冒烟或无力",
+        "folds_in_top5": 3,
+        "n_observed_intake": 100,
+        "obs_fixed_pct": 31.0,
+        "obs_repairable_pct": 22.0,
+        "obs_eol_pct": 47.0
+      }
+    ],
+    "cv5_validation": {
+      "meta_only_auc": 0.527,
+      "top6_auc": 0.65,
+      "top6_pct_intake_gain_retained": 94.4,
+      "top5_checkbox_only_no_meta_auc": 0.629
+    }
+  },
+  "Laptop": {
+    "category": "Laptop",
+    "n_records": 2759,
+    "n_groups": 125,
+    "median_age": 5.0,
+    "base_rates_pct": {
+      "Fixed": 51.8,
+      "Repairable": 35.1,
+      "End of life": 13.0
+    },
+    "fallback_other": {
+      "n_observed": 1483,
+      "obs_fixed_pct": 60.0,
+      "obs_repairable_pct": 30.0,
+      "obs_eol_pct": 10.0
+    },
+    "lr_model": {
+      "feature_names": [
+        "Boot",
+        "Integrated screen",
+        "Power/battery",
+        "Internal damage",
+        "Case/chassis",
+        "Performance",
+        "age_le_3",
+        "age_ge_10"
+      ],
+      "classes": [
+        "Fixed",
+        "Repairable",
+        "End of life"
+      ],
+      "intercept": [
+        0.76298,
+        0.15638,
+        -0.91936
+      ],
+      "coef": [
+        [
+          -0.62162,
+          -0.79406,
+          -0.81271,
+          -1.10751,
+          -0.40802,
+          0.33741,
+          0.17816,
+          -0.09201
+        ],
+        [
+          0.00856,
+          0.59277,
+          0.14714,
+          0.28042,
+          0.11126,
+          0.16573,
+          0.20149,
+          -0.06531
+        ],
+        [
+          0.61306,
+          0.20129,
+          0.66558,
+          0.82708,
+          0.29676,
+          -0.50315,
+          -0.37965,
+          0.15732
+        ]
+      ],
+      "deconfounded_age_unknown": true
+    },
+    "top6_checkboxes": [
+      {
+        "fault_key": "Boot",
+        "label_en": "Stuck on logo / BIOS before OS loads",
+        "label_zh": "开机卡在 Logo/BIOS 界面",
+        "folds_in_top5": 5,
+        "n_observed_intake": 202,
+        "obs_fixed_pct": 39.6,
+        "obs_repairable_pct": 37.1,
+        "obs_eol_pct": 23.3
+      },
+      {
+        "fault_key": "Integrated screen",
+        "label_en": "Cracked, blank, flickering, or lined screen",
+        "label_zh": "屏幕碎裂、黑屏、闪屏或竖线",
+        "folds_in_top5": 5,
+        "n_observed_intake": 245,
+        "obs_fixed_pct": 28.6,
+        "obs_repairable_pct": 58.4,
+        "obs_eol_pct": 13.1
+      },
+      {
+        "fault_key": "Power/battery",
+        "label_en": "Won't power on, dead battery, or charger issue",
+        "label_zh": "不开机、电池报废或充电故障",
+        "folds_in_top5": 5,
+        "n_observed_intake": 386,
+        "obs_fixed_pct": 32.4,
+        "obs_repairable_pct": 43.0,
+        "obs_eol_pct": 24.6
+      },
+      {
+        "fault_key": "Internal damage",
+        "label_en": "Liquid spill or severe drop damage",
+        "label_zh": "进水泼洒或重摔内部损伤",
+        "folds_in_top5": 4,
+        "n_observed_intake": 35,
+        "obs_fixed_pct": 22.9,
+        "obs_repairable_pct": 48.6,
+        "obs_eol_pct": 28.6
+      },
+      {
+        "fault_key": "Case/chassis",
+        "label_en": "Broken hinge, cracked lid, or loose casing",
+        "label_zh": "转轴断裂或外壳开裂",
+        "folds_in_top5": 2,
+        "n_observed_intake": 77,
+        "obs_fixed_pct": 45.5,
+        "obs_repairable_pct": 39.0,
+        "obs_eol_pct": 15.6
+      },
+      {
+        "fault_key": "Performance",
+        "label_en": "Very slow, freezing, or frequent crashes",
+        "label_zh": "运行极慢、卡顿或频繁死机",
+        "folds_in_top5": 2,
+        "n_observed_intake": 331,
+        "obs_fixed_pct": 67.1,
+        "obs_repairable_pct": 28.1,
+        "obs_eol_pct": 4.8
+      }
+    ],
+    "cv5_validation": {
+      "meta_only_auc": 0.493,
+      "top6_auc": 0.622,
+      "top6_pct_intake_gain_retained": 91.0,
+      "top5_checkbox_only_no_meta_auc": 0.626
+    }
+  },
+  "Coffee maker": {
+    "category": "Coffee maker",
+    "n_records": 2020,
+    "n_groups": 107,
+    "median_age": 5.0,
+    "base_rates_pct": {
+      "Fixed": 43.6,
+      "Repairable": 25.9,
+      "End of life": 30.4
+    },
+    "fallback_other": {
+      "n_observed": 1454,
+      "obs_fixed_pct": 43.5,
+      "obs_repairable_pct": 27.6,
+      "obs_eol_pct": 28.9
+    },
+    "lr_model": {
+      "feature_names": [
+        "Not heating / temperature",
+        "Grinder / brew unit / mechanical jam",
+        "Buttons / switch / display",
+        "Capsule / pod / lid mechanism",
+        "Milk frother / steam wand",
+        "Power / won't turn on",
+        "age_le_3",
+        "age_ge_10"
+      ],
+      "classes": [
+        "Fixed",
+        "Repairable",
+        "End of life"
+      ],
+      "intercept": [
+        0.38237,
+        -0.17513,
+        -0.20725
+      ],
+      "coef": [
+        [
+          -0.29994,
+          0.31621,
+          0.10146,
+          0.17752,
+          -0.19774,
+          -0.0315,
+          -0.10341,
+          -0.04458
+        ],
+        [
+          -0.225,
+          -0.19608,
+          -0.08663,
+          -0.30452,
+          0.48863,
+          -0.35494,
+          0.01863,
+          0.0925
+        ],
+        [
+          0.52494,
+          -0.12014,
+          -0.01483,
+          0.127,
+          -0.29089,
+          0.38644,
+          0.08478,
+          -0.04791
+        ]
+      ],
+      "deconfounded_age_unknown": true
+    },
+    "top6_checkboxes": [
+      {
+        "fault_key": "Not heating / temperature",
+        "label_en": "Water stays cold or coffee is lukewarm",
+        "label_zh": "不加热或出水发凉",
+        "folds_in_top5": 5,
+        "n_observed_intake": 119,
+        "obs_fixed_pct": 31.1,
+        "obs_repairable_pct": 21.0,
+        "obs_eol_pct": 47.9
+      },
+      {
+        "fault_key": "Grinder / brew unit / mechanical jam",
+        "label_en": "Grinder or brew group jammed / stuck",
+        "label_zh": "磨豆机或冲泡器卡死",
+        "folds_in_top5": 4,
+        "n_observed_intake": 111,
+        "obs_fixed_pct": 55.9,
+        "obs_repairable_pct": 20.7,
+        "obs_eol_pct": 23.4
+      },
+      {
+        "fault_key": "Buttons / switch / display",
+        "label_en": "Buttons, knob, or control panel unresponsive",
+        "label_zh": "按键、旋钮或面板失灵",
+        "folds_in_top5": 3,
+        "n_observed_intake": 118,
+        "obs_fixed_pct": 47.5,
+        "obs_repairable_pct": 24.6,
+        "obs_eol_pct": 28.0
+      },
+      {
+        "fault_key": "Capsule / pod / lid mechanism",
+        "label_en": "Pod holder or lid lever jammed / won't close",
+        "label_zh": "胶囊槽或顶盖卡扣打不开/合不上",
+        "folds_in_top5": 3,
+        "n_observed_intake": 63,
+        "obs_fixed_pct": 49.2,
+        "obs_repairable_pct": 19.0,
+        "obs_eol_pct": 31.7
+      },
+      {
+        "fault_key": "Milk frother / steam wand",
+        "label_en": "Steam wand or milk frother weak / blocked",
+        "label_zh": "奶泡器或蒸汽管不出汽",
+        "folds_in_top5": 3,
+        "n_observed_intake": 20,
+        "obs_fixed_pct": 35.0,
+        "obs_repairable_pct": 45.0,
+        "obs_eol_pct": 20.0
+      },
+      {
+        "fault_key": "Power / won't turn on",
+        "label_en": "Won't turn on, trips breaker, or cord damaged",
+        "label_zh": "不通电、跳闸或电源线损坏",
+        "folds_in_top5": 3,
+        "n_observed_intake": 135,
+        "obs_fixed_pct": 40.7,
+        "obs_repairable_pct": 18.5,
+        "obs_eol_pct": 40.7
+      }
+    ],
+    "cv5_validation": {
+      "meta_only_auc": 0.534,
+      "top6_auc": 0.546,
+      "top6_pct_intake_gain_retained": 91.2,
+      "top5_checkbox_only_no_meta_auc": 0.516
+    }
+  }
+};
+
+const CAT_ORDER = ["Power tool", "Vacuum", "Laptop", "Coffee maker"];
+const CAT_META = {
+  "Power tool": { en: "Power Tool", zh: "电动工具", tagEn: "#1 Unannotated", tagZh: "第1大未标注" },
+  "Vacuum": { en: "Vacuum Cleaner", zh: "吸尘器", tagEn: "Quests Ref.", tagZh: "官方基准" },
+  "Laptop": { en: "Laptop", zh: "笔记本电脑", tagEn: "Quests Ref.", tagZh: "官方基准" },
+  "Coffee maker": { en: "Coffee Maker", zh: "咖啡机", tagEn: "Sealed Wet", tagZh: "密封涉水对照" }
+};
+
+const I18N = {
+  en: {
+    hdrTitle: "Repair Station Front-Desk Triage — Zero-LLM Distilled Checklist",
+    hdrSub: "One-time DeepSeek-V4.1-Flash cleaning (10,010 multilingual ORDS records, ¥4.01 total) distilled into a 6-checkbox, zero-API check-in tool",
+    hdrPill: "0 API Cost • 100% Offline",
+    leftTitle: "1. Visitor 10-Second Symptom Check-In",
+    leftBadge: "Intake-Visible Only",
+    leftSub: "Select the primary visible symptom reported before opening the device:",
+    ageLabel: "Optional: Approximate Device Age",
+    ages: [
+      { id: "unk", lbl: "Unknown" },
+      { id: "young", lbl: "≤ 3 yrs" },
+      { id: "mid", lbl: "4–9 yrs" },
+      { id: "old", lbl: "≥ 10 yrs" }
+    ],
+    priorLabel: "Optional: Local Station Skill Calibration (Log-Odds Shift)",
+    priorLo: "Tougher station",
+    priorHi: "High-skill station",
+    rightTitle: "2. Instant Pre-Repair Triage Forecast",
+    modelTag: "Zero-LLM Calibrated LR",
+    rightSub: "3-class probabilities computed locally from distilled ORDS weights:",
+    qKicker: "RECOMMENDED TRIAGE QUEUE",
+    lblFix: "Fixed On-Site",
+    lblRep: "Repairable (Parts)",
+    lblEol: "End of Life",
+    fallbackEn: "Other visible symptom / Software / Not sure",
+    fallbackLaptopEn: "Software, OS, Wi-Fi, slow performance, or other symptom",
+    qExpress: ["Queue A — Express Fix Desk", "High on-site fixability! Route to a generalist volunteer bench for quick turnaround (~15–20 min)."],
+    qParts: ["Queue B — Diagnostics & Parts Advice", "Elevated likelihood of needing a replacement part or follow-up. Prepare spare-part sourcing advice."],
+    qRisk: ["Queue C — Senior Fixer Pre-Screening", "Elevated end-of-life risk before disassembly. Assign experienced fixer & set realistic expectations early."],
+    coffeeWarn: "<strong>Honest Architecture Boundary:</strong> Coffee makers are sealed wet appliances (5-Fold Unseen AUC = 0.55). Common leak/blockage symptoms cannot reliably distinguish quick descaling from sealed boilers until opened.",
+    ageNoteDefault: "Age-missingness deconfounded (Unknown = neutral). Age adds <0.01 AUC once symptom is known.",
+    ageNoteOldMech: "Empirical Right-to-Repair note: in ORDS logs, ≥10 yr corded vacuums/tools often fix slightly more easily than ≤3 yr sealed units due to simpler screw-based design.",
+    footer: "AIAA 3111 Data Mining (Group 28, HKUST(GZ)) • Nested 5-Fold Unseen-Group Validation • Describes community repair logs, not overall brand quality."
+  },
+  zh: {
+    hdrTitle: "社区维修站前台分诊工具 — 零大模型极简分诊卡",
+    hdrSub: "一次性 DeepSeek-V4.1-Flash 清洗 10,010 条多语种记录（实付 ¥4.01）→ 蒸馏为 6 勾选、零 API 成本的前台登记工具",
+    hdrPill: "0 API 费用 • 完全离线运行",
+    leftTitle: "1. 访客 10 秒进门症状勾选",
+    leftBadge: "仅限拆机前可见症状",
+    leftSub: "请点选拆机前访客描述的最主要外在故障表现：",
+    ageLabel: "可选：电器大约使用年限",
+    ages: [
+      { id: "unk", lbl: "不清楚" },
+      { id: "young", lbl: "≤ 3 年" },
+      { id: "mid", lbl: "4–9 年" },
+      { id: "old", lbl: "≥ 10 年" }
+    ],
+    priorLabel: "可选：新社团本地熟练度校准（经验贝叶斯偏置）",
+    priorLo: "偏难/新社团",
+    priorHi: "资深高修好率社团",
+    rightTitle: "2. 实时拆机前分诊预测",
+    modelTag: "零 LLM 校准逻辑回归",
+    rightSub: "直接基于蒸馏后的 ORDS 权重在浏览器本地实时计算三分类概率：",
+    qKicker: "建议分诊队列",
+    lblFix: "现场修好 (Fixed)",
+    lblRep: "可修/待配件 (Repairable)",
+    lblEol: "报废风险 (End of life)",
+    fallbackEn: "其他外在症状 / 暂不确定",
+    fallbackLaptopEn: "软件、系统更新、Wi-Fi 设置、运行卡顿或其他症状",
+    qExpress: ["队列 A — 快修通道 (Express Desk)", "现场修好概率极高！可直接分配给普通志愿维修员快速处理（约 15–20 分钟）。"],
+    qParts: ["队列 B — 诊断与配件建议通道", "较大概率需要更换专用配件或后续跟进，建议提前准备配件购买渠道指导。"],
+    qRisk: ["队列 C — 资深技师预评估通道", "拆机前报废风险偏高，建议交由经验丰富的志愿者评估，并提前和访客沟通预期。"],
+    coffeeWarn: "<strong>诚实边界提示：</strong> 咖啡机属于密封涉水小家电（未见社团 AUC = 0.55）。常见“漏水/不出水”在拆机前难以区分简单除垢与胶封报废，仅作风险参考。",
+    ageNoteDefault: "已剥离机龄缺失平台混杂（不清楚 = 中性基准）；已知症状后机龄本身影响极微弱。",
+    ageNoteOldMech: "真实数据规律：在 ORDS 全库中，10 年以上老款螺丝结构吸尘器/电动工具往往比 3 年内胶封新款略更好修。",
+    footer: "HKUST(GZ) AIAA 3111 数据挖掘课程项目（第 28 组）• 嵌套 5-Fold 未见社团验证 • 统计反映社区维修日志而非整体品牌质量。"
+  }
+};
+
+let state = {
+  lang: "en",
+  cat: "Power tool",
+  selectedIdx: 0, // 0..5 for top6 checkboxes, -1 for fallback
+  age: "unk",
+  priorShift: 0.0
+};
+
+function softmax(logits) {
+  const m = Math.max(...logits);
+  const exps = logits.map(v => Math.exp(v - m));
+  const sum = exps.reduce((a, b) => a + b, 0);
+  return exps.map(v => v / sum);
+}
+
+function predictProbs() {
+  const card = MODEL_DATA[state.cat];
+  const lr = card.lr_model;
+  const nCb = card.top6_checkboxes.length;
+  const x = new Array(lr.feature_names.length).fill(0);
+  if (state.selectedIdx >= 0 && state.selectedIdx < nCb) {
+    x[state.selectedIdx] = 1;
+  }
+  if (state.age === "young") x[nCb] = 1;
+  if (state.age === "old") x[nCb + 1] = 1;
+
+  const logits = [0, 1, 2].map(c => {
+    let s = lr.intercept[c];
+    for (let j = 0; j < x.length; j++) s += lr.coef[c][j] * x[j];
+    return s;
+  });
+  // Apply optional local café log-odds prior shift to Fixed class
+  logits[0] += state.priorShift;
+  return softmax(logits);
+}
+
+function toggleLang() {
+  state.lang = state.lang === "en" ? "zh" : "en";
+  render();
+}
+
+function selectCat(cat) {
+  state.cat = cat;
+  state.selectedIdx = 0;
+  render();
+}
+
+function selectSymptom(idx) {
+  state.selectedIdx = idx;
+  render();
+}
+
+function selectAge(a) {
+  state.age = a;
+  render();
+}
+
+function onSliderChange(v) {
+  state.priorShift = parseFloat(v);
+  render();
+}
+
+function render() {
+  const t = I18N[state.lang];
+  const card = MODEL_DATA[state.cat];
+  const cv = card.cv5_validation;
+
+  document.getElementById("hdr-title").textContent = t.hdrTitle;
+  document.getElementById("hdr-sub").textContent = t.hdrSub;
+  document.getElementById("hdr-pill").textContent = t.hdrPill;
+  document.getElementById("left-title").textContent = t.leftTitle;
+  document.getElementById("left-badge").textContent = t.leftBadge;
+  document.getElementById("left-sub").textContent = t.leftSub;
+  document.getElementById("age-label").textContent = t.ageLabel;
+  document.getElementById("prior-label").textContent = t.priorLabel;
+  document.getElementById("prior-lo").textContent = t.priorLo;
+  document.getElementById("prior-hi").textContent = t.priorHi;
+  document.getElementById("right-title").textContent = t.rightTitle;
+  document.getElementById("model-tag").textContent = t.modelTag;
+  document.getElementById("right-sub").textContent = t.rightSub;
+  document.getElementById("q-kicker").textContent = t.qKicker;
+  document.getElementById("lbl-fix").textContent = t.lblFix;
+  document.getElementById("lbl-rep").textContent = t.lblRep;
+  document.getElementById("lbl-eol").textContent = t.lblEol;
+  document.getElementById("footer-txt").textContent = t.footer;
+
+  const pSign = state.priorShift > 0 ? "+" : "";
+  document.getElementById("prior-val").textContent =
+    state.priorShift === 0
+      ? (state.lang === "en" ? "Global Prior (0.00)" : "全局默认 (0.00)")
+      : `${state.lang === "en" ? "Shift" : "偏置"} ${pSign}${state.priorShift.toFixed(2)}`;
+
+  // Category tabs
+  const catBar = document.getElementById("cat-bar");
+  catBar.innerHTML = CAT_ORDER.map(c => {
+    const cm = CAT_META[c];
+    const cd = MODEL_DATA[c];
+    const active = c === state.cat ? "active" : "";
+    const name = state.lang === "en" ? cm.en : cm.zh;
+    const tag = state.lang === "en" ? cm.tagEn : cm.tagZh;
+    const aucTxt = `AUC ${cd.cv5_validation.meta_only_auc.toFixed(2)} → ${cd.cv5_validation.top6_auc.toFixed(2)}`;
+    return `<button class="cat-tab ${active}" onclick="selectCat('${c}')">
+      <div class="cat-title"><span>${name}</span><span class="cat-badge">${tag}</span></div>
+      <div class="cat-sub">N=${cd.n_records.toLocaleString()} • ${aucTxt}</div>
+    </button>`;
+  }).join("");
+
+  // Symptom list
+  const symList = document.getElementById("symptom-list");
+  let symHtml = card.top6_checkboxes.map((item, idx) => {
+    const sel = state.selectedIdx === idx ? "selected" : "";
+    const mainTxt = state.lang === "en" ? item.label_en : item.label_zh;
+    const metaTxt = state.lang === "en"
+      ? `Category: ${item.fault_key} • Selected in ${item.folds_in_top5}/5 unseen folds (n=${item.n_observed_intake})`
+      : `映射故障类：${item.fault_key} • 5折稳定性 ${item.folds_in_top5}/5（样本 n=${item.n_observed_intake}）`;
+    const rCls = item.obs_fixed_pct >= 65 ? "rate-hi" : (item.obs_fixed_pct >= 42 ? "rate-mid" : "rate-lo");
+    const rTxt = `${item.obs_fixed_pct.toFixed(0)}% ${state.lang === "en" ? "Fixed" : "修好"}`;
+    return `<div class="sym-card ${sel}" onclick="selectSymptom(${idx})">
+      <div class="radio-dot"></div>
+      <div class="sym-text">
+        <div class="sym-main">${mainTxt}</div>
+        <div class="sym-meta">${metaTxt}</div>
+      </div>
+      <span class="sym-rate ${rCls}">${rTxt}</span>
+    </div>`;
+  }).join("");
+
+  const fbSel = state.selectedIdx === -1 ? "selected" : "";
+  const fbLbl = state.cat === "Laptop" ? t.fallbackLaptopEn : t.fallbackEn;
+  const fb = card.fallback_other;
+  const fbRCls = fb.obs_fixed_pct >= 60 ? "rate-hi" : (fb.obs_fixed_pct >= 42 ? "rate-mid" : "rate-lo");
+  symHtml += `<div class="sym-card ${fbSel}" onclick="selectSymptom(-1)">
+    <div class="radio-dot"></div>
+    <div class="sym-text">
+      <div class="sym-main">${fbLbl}</div>
+      <div class="sym-meta">${state.lang === "en" ? `All other cases (n=${fb.n_observed})` : `其余情况或暂不确定（样本 n=${fb.n_observed}）`}</div>
+    </div>
+    <span class="sym-rate ${fbRCls}">${fb.obs_fixed_pct.toFixed(0)}% ${state.lang === "en" ? "Fixed" : "修好"}</span>
+  </div>`;
+  symList.innerHTML = symHtml;
+
+  // Age buttons
+  document.getElementById("age-pills").innerHTML = t.ages.map(a =>
+    `<button class="age-btn ${state.age === a.id ? "active" : ""}" onclick="selectAge('${a.id}')">${a.lbl}</button>`
+  ).join("");
+  const showOldMech = (state.age === "old") && (state.cat === "Power tool" || state.cat === "Vacuum");
+  document.getElementById("age-note").textContent = showOldMech ? t.ageNoteOldMech : t.ageNoteDefault;
+
+  // Predict probabilities
+  const probs = predictProbs();
+  const pFix = probs[0] * 100;
+  const pRep = probs[1] * 100;
+  const pEol = probs[2] * 100;
+
+  document.getElementById("seg-fix").style.width = `${pFix.toFixed(1)}%`;
+  document.getElementById("seg-rep").style.width = `${pRep.toFixed(1)}%`;
+  document.getElementById("seg-eol").style.width = `${pEol.toFixed(1)}%`;
+  document.getElementById("seg-fix").textContent = pFix >= 11 ? `${pFix.toFixed(0)}%` : "";
+  document.getElementById("seg-rep").textContent = pRep >= 11 ? `${pRep.toFixed(0)}%` : "";
+  document.getElementById("seg-eol").textContent = pEol >= 11 ? `${pEol.toFixed(0)}%` : "";
+
+  document.getElementById("val-fix").textContent = `${pFix.toFixed(1)}%`;
+  document.getElementById("val-rep").textContent = `${pRep.toFixed(1)}%`;
+  document.getElementById("val-eol").textContent = `${pEol.toFixed(1)}%`;
+
+  // Queue assignment
+  const qb = document.getElementById("queue-banner");
+  qb.classList.remove("q-express", "q-diag", "q-risk");
+  let qPair;
+  if (pFix >= 65) {
+    qb.classList.add("q-express");
+    qPair = t.qExpress;
+  } else if (pEol >= 36 || pFix < 40) {
+    qb.classList.add("q-risk");
+    qPair = t.qRisk;
+  } else {
+    qb.classList.add("q-diag");
+    qPair = t.qParts;
+  }
+  document.getElementById("q-name").textContent = qPair[0];
+  document.getElementById("q-desc").textContent = qPair[1];
+
+  // Coffee warning
+  const cw = document.getElementById("coffee-warn");
+  if (state.cat === "Coffee maker") {
+    cw.style.display = "block";
+    cw.innerHTML = t.coffeeWarn;
+  } else {
+    cw.style.display = "none";
+  }
+
+  // Historical Evidence
+  const ev = document.getElementById("evidence-box");
+  if (state.selectedIdx >= 0) {
+    const it = card.top6_checkboxes[state.selectedIdx];
+    ev.innerHTML = state.lang === "en"
+      ? `<strong>Historical Evidence (${card.n_groups} Repair Groups):</strong> Across <strong>n = ${it.n_observed_intake}</strong> intake-visible <em>${it.fault_key}</em> cases, observed outcomes were <strong>${it.obs_fixed_pct}% Fixed</strong>, ${it.obs_repairable_pct}% Repairable, and ${it.obs_eol_pct}% End of life (vs category baseline ${card.base_rates_pct.Fixed}% Fixed).`
+      : `<strong>历史实证（跨 ${card.n_groups} 个社团）：</strong> 在 <strong>n = ${it.n_observed_intake}</strong> 条拆机前可见的「${it.fault_key}」记录中，历史真实结局为 <strong>${it.obs_fixed_pct}% 修好</strong>、${it.obs_repairable_pct}% 待配件可修、${it.obs_eol_pct}% 报废（该品类平均修好率为 ${card.base_rates_pct.Fixed}%）。`;
+  } else {
+    ev.innerHTML = state.lang === "en"
+      ? `<strong>Historical Evidence (${card.n_groups} Repair Groups):</strong> Across <strong>n = ${fb.n_observed}</strong> remaining cases outside the top-6 flags, observed outcomes were <strong>${fb.obs_fixed_pct}% Fixed</strong>, ${fb.obs_repairable_pct}% Repairable, and ${fb.obs_eol_pct}% End of life.`
+      : `<strong>历史实证（跨 ${card.n_groups} 个社团）：</strong> 在除上述 6 项外的 <strong>n = ${fb.n_observed}</strong> 条记录中，历史真实结局为 <strong>${fb.obs_fixed_pct}% 修好</strong>、${fb.obs_repairable_pct}% 待配件可修、${fb.obs_eol_pct}% 报废。`;
+  }
+
+  // CV validation chips
+  document.getElementById("cv-strip").innerHTML = `
+    <div class="cv-chip">
+      <div class="v">${cv.meta_only_auc.toFixed(3)} → ${cv.top6_auc.toFixed(3)}</div>
+      <div class="l">${state.lang === "en" ? "Unseen-Group AUC (K=6)" : "未见社团 AUC (6勾选)"}</div>
+    </div>
+    <div class="cv-chip">
+      <div class="v">${cv.top6_pct_intake_gain_retained.toFixed(1)}%</div>
+      <div class="l">${state.lang === "en" ? "Full Intake Gain Retained" : "保留全量拆机前增益"}</div>
+    </div>
+    <div class="cv-chip">
+      <div class="v">${cv.top5_checkbox_only_no_meta_auc.toFixed(3)}</div>
+      <div class="l">${state.lang === "en" ? "5-Checkbox AUC (0 Meta)" : "纯5勾选 AUC (无品牌机龄)"}</div>
+    </div>
+  `;
+}
+
+render();
+</script>
+</body>
+</html>
